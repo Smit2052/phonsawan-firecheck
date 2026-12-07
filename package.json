@@ -1,0 +1,10 @@
+{
+  "name": "phonsawan-firecheck",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Write-Only & Cyber-Hardened Fire Extinguisher Inspection Form for Phonsawan Hospital",
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

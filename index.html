@@ -1,0 +1,1696 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="แบบฟอร์มตรวจเช็คถังดับเพลิง โรงพยาบาลโพนสวรรค์ ระบบบันทึกผลหน้างานแบบ Write-Only">
+  <meta name="robots" content="noindex, nofollow">
+  <title>แบบฟอร์มตรวจเช็คถังดับเพลิง (โรงพยาบาลโพนสวรรค์)</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700;800&family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --ink: #172a37;
+      --muted: #5b6d78;
+      --line: #dce4e4;
+      --line-strong: #c5d4d4;
+      --paper: #f4f7f5;
+      --card: #ffffff;
+      --brand: #dc643a;
+      --brand-dark: #b94f2d;
+      --brand-soft: #fff2ed;
+      --navy: #18303b;
+      --navy-deep: #11232c;
+      --navy-pill: #264350;
+      --emerald: #059669;
+      --emerald-soft: #e6f6ee;
+      --emerald-border: #a7dfca;
+      --emerald-text: #0f6246;
+      --danger: #b9381c;
+      --danger-soft: #ffede8;
+      --danger-border: #f3bfb0;
+      --slate: #475569;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 9px;
+      --shadow-sm: 0 2px 10px rgba(23, 42, 55, 0.05);
+      --shadow-lg: 0 20px 50px rgba(16, 35, 45, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--paper);
+      color: var(--ink);
+      font-family: 'Anuphan', 'DM Sans', system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    /* Honeypot field: visually hidden off-screen, never display:none so naive bots fill it */
+    .hp-field-wrap {
+      position: absolute;
+      left: -9999px;
+      top: -9999px;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Header & Sticky Progress */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--navy);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(17, 35, 44, 0.18);
+    }
+
+    .header-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--brand);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(220, 100, 58, 0.35);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-subtitle {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #b4c8ce;
+      font-weight: 500;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--navy-pill);
+      color: #dce8ec;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #38bdf8;
+    }
+
+    .status-dot.online { background: #34d399; }
+    .status-dot.error { background: #f87171; }
+    .status-dot.loading {
+      background: #38bdf8;
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    .progress-strip {
+      background: var(--navy-deep);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 8px 16px;
+    }
+
+    .progress-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .progress-label {
+      font-size: 12px;
+      color: #a9bdc2;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #34d399, #10b981);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .progress-count {
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    /* Main Layout */
+    .main-container {
+      flex: 1;
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 22px 16px 40px;
+    }
+
+    .page-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .eyebrow {
+      margin: 0 0 4px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--brand);
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: clamp(20px, 4.5vw, 27px);
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    .page-desc {
+      margin: 5px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    /* Toast */
+    .toast {
+      margin-bottom: 18px;
+      padding: 13px 16px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+      animation: fadeIn 0.25s ease-out both;
+    }
+
+    .toast.success {
+      background: var(--emerald-soft);
+      color: var(--emerald-text);
+      border: 1px solid var(--emerald-border);
+    }
+
+    .toast.error {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
+    }
+
+    /* Cards */
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-defect {
+      border: 2px solid var(--danger-border);
+      background: #fffdfb;
+      animation: fadeIn 0.25s ease-out both;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .section-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-weight: 800;
+      font-size: 12.5px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .step-badge.danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .section-title.danger {
+      color: var(--danger);
+    }
+
+    .section-sub {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Form Controls */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 600px) {
+      .card { padding: 24px; }
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+      .grid-3 { grid-template-columns: 1.25fr 0.75fr 1fr; }
+      .span-2 { grid-column: span 2; }
+      .span-3 { grid-column: span 3; }
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .req {
+      color: var(--brand);
+      margin-left: 2px;
+    }
+
+    .input,
+    .select,
+    .textarea {
+      width: 100%;
+      min-height: 44px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--line-strong);
+      background: #ffffff;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14.5px;
+      padding: 10px 13px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .textarea {
+      min-height: 88px;
+      resize: vertical;
+    }
+
+    .input:focus,
+    .select:focus,
+    .textarea:focus {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(220, 100, 58, 0.18);
+    }
+
+    .qr-banner {
+      margin-top: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: #e8f4fc;
+      color: #1a5880;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Tank Read-Only Metadata Card */
+    .tank-meta-card {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: #f5faf8;
+      border: 1px solid #d5e6e0;
+      animation: fadeIn 0.25s ease-out both;
+    }
+
+    .tank-meta-loc {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+
+    .tank-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 14px;
+      padding-top: 10px;
+      border-top: 1px solid #dfece7;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .tank-meta-grid strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    /* Checklist Rows */
+    .checklist-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .check-row {
+      border-radius: 14px;
+      border: 1.5px solid var(--line);
+      background: #ffffff;
+      padding: 14px;
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .check-row.is-pass {
+      border-color: #b7e4cf;
+      background: #f6fcf9;
+    }
+
+    .check-row.is-fail {
+      border-color: var(--danger-border);
+      background: #fff9f7;
+    }
+
+    .check-row.is-na {
+      border-color: #cbd5e1;
+      background: #f8fafc;
+    }
+
+    .check-top {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .check-top {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .check-title {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .check-num {
+      color: var(--muted);
+      font-weight: 700;
+      margin-right: 6px;
+    }
+
+    .choice-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    @media (min-width: 640px) {
+      .choice-group {
+        display: flex;
+      }
+    }
+
+    .choice-btn {
+      min-height: 44px;
+      min-width: 82px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--line-strong);
+      background: #ffffff;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .choice-btn:hover {
+      border-color: #9bb1b3;
+      background: #f7fafa;
+    }
+
+    .choice-btn[data-val="ผ่าน"].active {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.28);
+    }
+
+    .choice-btn[data-val="ไม่ผ่าน"].active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(220, 100, 58, 0.3);
+    }
+
+    .choice-btn[data-val="ไม่เกี่ยวข้อง"].active {
+      background: var(--slate);
+      border-color: var(--slate);
+      color: #ffffff;
+    }
+
+    .note-input {
+      margin-top: 10px;
+      width: 100%;
+      min-height: 38px;
+      border-radius: 9px;
+      border: 1px solid #d7e1e1;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      padding: 7px 11px;
+    }
+
+    .note-input:focus {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 2px rgba(220, 100, 58, 0.14);
+    }
+
+    /* Buttons */
+    .btn {
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1.5px solid transparent;
+      transition: all 0.15s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(220, 100, 58, 0.25);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--brand-dark);
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--ink);
+      border-color: var(--line-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #eef3f2;
+    }
+
+    .btn-pass-all {
+      min-height: 40px;
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      background: var(--emerald-soft);
+      color: var(--emerald-text);
+      border-color: var(--emerald-border);
+    }
+
+    .btn-pass-all:hover {
+      background: #d5f0e2;
+    }
+
+    .btn-subtle {
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: #ffffff;
+      color: var(--muted);
+      border-color: var(--line);
+    }
+
+    .btn-subtle:hover {
+      color: var(--ink);
+      background: #f1f5f4;
+    }
+
+    .action-bar {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 10px;
+      padding-top: 6px;
+    }
+
+    @media (min-width: 600px) {
+      .action-bar {
+        flex-direction: row;
+        justify-content: flex-end;
+      }
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-pass { background: var(--emerald-soft); color: var(--emerald-text); }
+    .badge-fail { background: var(--danger-soft); color: var(--danger); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(16, 35, 45, 0.74);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+      animation: fadeIn 0.22s ease-out both;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .modal-sub {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .icon-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+    }
+
+    .icon-close:hover {
+      background: #f1f5f5;
+      color: var(--ink);
+    }
+
+    .summary-card {
+      background: #f6faf8;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13.5px;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .summary-row span:first-child {
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .summary-row strong,
+    .summary-row span:last-child {
+      text-align: right;
+      word-break: break-word;
+    }
+
+    .summary-defect-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #fff5f2;
+      border: 1px solid var(--danger-border);
+      font-size: 13px;
+    }
+
+    .summary-defect-box ul {
+      margin: 6px 0 8px;
+      padding-left: 18px;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 10px;
+      padding-top: 16px;
+      margin-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    @media (min-width: 520px) {
+      .modal-actions {
+        flex-direction: row;
+        justify-content: flex-end;
+      }
+    }
+
+    .success-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      display: grid;
+      place-items: center;
+      margin: 0 auto 14px;
+    }
+
+    .text-center { text-align: center; }
+    .full-width { width: 100%; }
+
+    .site-footer {
+      text-align: center;
+      padding: 16px;
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid var(--line);
+      background: #ffffff;
+    }
+
+    .spinner {
+      width: 17px;
+      height: 17px;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(7px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <p class="brand-title">แบบฟอร์มตรวจเช็คถังดับเพลิง (โรงพยาบาลโพนสวรรค์)</p>
+          <p class="brand-subtitle">ระบบบันทึกผลหน้างานแบบ Write-Only · ความปลอดภัยระดับสถานพยาบาล</p>
+        </div>
+      </div>
+
+      <span id="connection-badge" class="status-pill" aria-live="polite">
+        <span id="connection-dot" class="status-dot loading"></span>
+        <span id="connection-text">กำลังเชื่อมต่อ...</span>
+      </span>
+    </div>
+
+    <!-- Sticky Progress Bar -->
+    <div class="progress-strip">
+      <div class="progress-inner">
+        <span class="progress-label">ความคืบหน้า</span>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0" id="progress-role">
+          <div id="progress-bar" class="progress-fill"></div>
+        </div>
+        <span id="progress-text" class="progress-count">0 / 9 ข้อ</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-container">
+    <div id="toast" role="status" aria-live="polite" class="toast" hidden>
+      <span id="toast-message"></span>
+      <button id="retry-tanks-btn" type="button" class="btn btn-subtle" hidden>ลองโหลดใหม่</button>
+    </div>
+
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">PHONSAWAN HOSPITAL · FIRE SAFETY</p>
+        <h1 class="page-title">บันทึกผลการตรวจเช็คถังดับเพลิง</h1>
+        <p class="page-desc">กรอกข้อมูลและตรวจสอบให้ครบทั้ง 9 หัวข้อมาตรฐานก่อนยืนยันส่งรายงานเข้าสู่ฐานข้อมูล</p>
+      </div>
+      <button id="reset-form-btn" type="button" class="btn btn-subtle">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+        </svg>
+        ล้างข้อมูลฟอร์ม
+      </button>
+    </div>
+
+    <form id="inspection-form" novalidate class="form-stack">
+      <!-- Honeypot Anti-Bot Field -->
+      <div class="hp-field-wrap" aria-hidden="true">
+        <label for="hp-website">Website</label>
+        <input id="hp-website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+
+      <!-- ส่วนที่ 01: ข้อมูลการตรวจและถังดับเพลิง -->
+      <section class="card">
+        <div class="section-head">
+          <div class="section-title-group">
+            <span class="step-badge">01</span>
+            <div>
+              <h2 class="section-title">ข้อมูลการตรวจและถังดับเพลิง</h2>
+              <p class="section-sub">ระบุชื่อผู้ตรวจ ปี/วันที่ตรวจ และเลือกรหัสถังดับเพลิง</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div>
+            <label for="inspector" class="field-label">
+              ชื่อ-นามสกุลผู้ตรวจ <span class="req">*</span>
+            </label>
+            <input id="inspector" name="inspector" type="text" required maxlength="100"
+              autocomplete="name" placeholder="ระบุชื่อ-นามสกุลผู้ตรวจ" class="input">
+          </div>
+
+          <div>
+            <label for="inspection-year" class="field-label">
+              ปีที่ตรวจ (พ.ศ.) <span class="req">*</span>
+            </label>
+            <select id="inspection-year" name="inspectionYear" required class="select"></select>
+          </div>
+
+          <div>
+            <label for="inspection-date" class="field-label">
+              วันที่และเวลาที่ตรวจ <span class="req">*</span>
+            </label>
+            <input id="inspection-date" name="inspectionDate" type="datetime-local" required class="input">
+          </div>
+
+          <div class="span-3">
+            <label for="tank-select" class="field-label">
+              รหัสถังดับเพลิง <span class="req">*</span>
+            </label>
+            <select id="tank-select" name="tankId" required class="select">
+              <option value="">-- กำลังโหลดรายการถังดับเพลิง... --</option>
+            </select>
+            <div id="qr-indicator" class="qr-banner" hidden>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/>
+              </svg>
+              <span>เลือกอัตโนมัติจากการสแกน QR Code</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- การ์ดแสดงตำแหน่งติดตั้ง (เฉพาะข้อมูลตำแหน่งและชนิดถัง ไม่เปิดเผยประวัติการตรวจ) -->
+        <div id="tank-info-card" class="tank-meta-card" hidden>
+          <div class="tank-meta-loc">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#dc643a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px" aria-hidden="true">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+            </svg>
+            <span id="info-location"></span>
+          </div>
+          <div class="tank-meta-grid">
+            <div>ประเภทถัง: <strong id="info-type"></strong></div>
+            <div>ขนาด: <strong id="info-size"></strong></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ส่วนที่ 02: รายการตรวจเช็คมาตรฐาน 9 หัวข้อ -->
+      <section class="card">
+        <div class="section-head">
+          <div class="section-title-group">
+            <span class="step-badge">02</span>
+            <div>
+              <h2 class="section-title">รายการตรวจเช็คมาตรฐาน (9 หัวข้อ)</h2>
+              <p class="section-sub">แตะเลือกผลการตรวจทุกข้อ และเพิ่มหมายเหตุรายข้อได้ตามต้องการ</p>
+            </div>
+          </div>
+
+          <button id="pass-all-btn" type="button" class="btn btn-pass-all">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>
+            </svg>
+            เลือก "ผ่าน" ทั้งหมด
+          </button>
+        </div>
+
+        <div id="checklist-container" class="checklist-stack"></div>
+      </section>
+
+      <!-- ส่วนที่ 03: ข้อบกพร่องและการติดตาม (แสดงอัตโนมัติเมื่อมีข้อ "ไม่ผ่าน") -->
+      <section id="defect-section" class="card card-defect" hidden>
+        <div class="section-head">
+          <div class="section-title-group">
+            <span class="step-badge danger">03</span>
+            <div>
+              <h2 class="section-title danger">ข้อบกพร่องและการติดตามแก้ไข</h2>
+              <p class="section-sub">พบรายการที่ไม่ผ่านการตรวจ กรุณาระบุรายละเอียดเพื่อแจ้งหน่วยงานที่รับผิดชอบ</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="span-2">
+            <label for="defect-description" class="field-label">
+              รายละเอียดข้อบกพร่อง <span class="req">*</span>
+            </label>
+            <textarea id="defect-description" name="defect" rows="3" maxlength="500"
+              placeholder="เช่น เกจแรงดันต่ำกว่าแถบสีเขียว, สายฉีดแตกร้าว, สลักนิรภัยหลุดหาย..."
+              class="textarea"></textarea>
+          </div>
+
+          <div>
+            <label for="urgency" class="field-label">
+              ระดับความเร่งด่วน <span class="req">*</span>
+            </label>
+            <select id="urgency" name="urgency" class="select">
+              <option value="">-- เลือกระดับความเร่งด่วน --</option>
+              <option value="สูง">สูง (ต้องแก้ไขด่วน)</option>
+              <option value="ปานกลาง">ปานกลาง</option>
+              <option value="ต่ำ">ต่ำ</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="assignee" class="field-label">
+              ผู้รับผิดชอบดำเนินการ <span class="req">*</span>
+            </label>
+            <input id="assignee" name="assignee" type="text" maxlength="100"
+              placeholder="เช่น งานซ่อมบำรุง, ทีมช่างอาคาร, งานอาชีวอนามัย" class="input">
+          </div>
+
+          <div>
+            <label for="due-date" class="field-label">
+              กำหนดวันแก้ไข <span class="req">*</span>
+            </label>
+            <input id="due-date" name="due" type="date" class="input">
+          </div>
+        </div>
+      </section>
+
+      <!-- ปุ่มดำเนินการ -->
+      <div class="action-bar">
+        <button id="draft-btn" type="button" class="btn btn-secondary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+          </svg>
+          บันทึกฉบับร่าง
+        </button>
+        <button id="review-btn" type="submit" class="btn btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>
+          </svg>
+          ตรวจทานก่อนส่ง
+        </button>
+      </div>
+    </form>
+  </main>
+
+  <footer class="site-footer">
+    โรงพยาบาลโพนสวรรค์ · แบบฟอร์มบันทึกผลตรวจเช็คถังดับเพลิงแบบ Write-Only (เจ้าหน้าที่ดูรายงานสรุปผ่าน Google Sheets)
+  </footer>
+
+  <!-- Modal 1: ตรวจทานก่อนยืนยันส่ง -->
+  <div id="review-modal" hidden role="dialog" aria-modal="true" aria-labelledby="review-heading" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h2 id="review-heading" class="modal-title">ตรวจทานก่อนยืนยันส่งรายงาน</h2>
+          <p class="modal-sub">กรุณาตรวจสอบความถูกต้องก่อนบันทึกลงฐานข้อมูล</p>
+        </div>
+        <button type="button" class="icon-close" data-close-modal="review-modal" aria-label="ปิดหน้าต่าง">&times;</button>
+      </div>
+
+      <div id="review-content" style="margin-top:16px"></div>
+
+      <div class="modal-actions">
+        <button id="review-back" type="button" class="btn btn-secondary" data-close-modal="review-modal">กลับไปแก้ไข</button>
+        <button id="review-confirm" type="button" class="btn btn-primary">
+          <span>ยืนยันส่งรายงาน</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: แจ้งส่งรายงานสำเร็จ -->
+  <div id="success-modal" hidden role="dialog" aria-modal="true" aria-labelledby="success-heading" class="modal-backdrop">
+    <div class="modal-box text-center">
+      <div class="success-icon" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
+        </svg>
+      </div>
+      <h2 id="success-heading" class="modal-title">ส่งรายงานสำเร็จ!</h2>
+      <p class="modal-sub" style="margin-bottom:16px">บันทึกผลการตรวจเช็คลงฐานข้อมูล Google Sheets เรียบร้อยแล้ว</p>
+      <div id="success-summary" class="summary-card" style="text-align:left;margin-bottom:18px"></div>
+      <button type="button" id="next-tank-btn" class="btn btn-primary full-width">ตรวจเช็คถังถัดไป</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var DRAFT_STORAGE_KEY = 'phonsawan_firecheck_draft_v1';
+      var CHECKLIST_ITEMS = [
+        'ตำแหน่งติดตั้งเข้าถึงได้',
+        'ป้ายและสัญลักษณ์ชัดเจน',
+        'สลักนิรภัยอยู่ครบ',
+        'ซีลไม่ชำรุด',
+        'เกจแรงดันอยู่ในช่วงปกติ',
+        'สายฉีดและหัวฉีดไม่อุดตัน',
+        'ตัวถังไม่เป็นสนิมหรือบุบ',
+        'ไม่มีสิ่งกีดขวาง',
+        'วันหมดอายุและการบำรุงรักษาถูกต้อง'
+      ];
+      var CHOICES = ['ผ่าน', 'ไม่ผ่าน', 'ไม่เกี่ยวข้อง'];
+
+      var tanks = [];
+      var checkStates = CHECKLIST_ITEMS.map(function () { return { result: '', note: '' }; });
+      var pendingSubmission = null;
+      var isSubmitting = false;
+      var formLoadedAt = Date.now();
+      var toastTimer = null;
+
+      function $(id) { return document.getElementById(id); }
+
+      function esc(str) {
+        return String(str == null ? '' : str).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      var safeStorage = {
+        get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+        set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+        remove: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+      };
+
+      function getLocalDateTimeString() {
+        var now = new Date();
+        var offsetMs = now.getTimezoneOffset() * 60000;
+        return new Date(now.getTime() - offsetMs).toISOString().slice(0, 16);
+      }
+
+      function populateYearOptions(selectedBeYear) {
+        var select = $('inspection-year');
+        var currentBe = new Date().getFullYear() + 543;
+        var minYear = Math.min(currentBe - 3, selectedBeYear || currentBe);
+        var maxYear = Math.max(currentBe + 2, selectedBeYear || currentBe);
+        var html = '';
+        for (var y = maxYear; y >= minYear; y--) {
+          html += '<option value="' + y + '">พ.ศ. ' + y + ' (' + (y - 543) + ')</option>';
+        }
+        select.innerHTML = html;
+        select.value = String(selectedBeYear || currentBe);
+      }
+
+      function syncYearFromDate() {
+        var dt = $('inspection-date').value;
+        if (dt && /^\d{4}-\d{2}-\d{2}/.test(dt)) {
+          var beYear = Number(dt.slice(0, 4)) + 543;
+          populateYearOptions(beYear);
+        }
+      }
+
+      function syncDateFromYear() {
+        var beYear = Number($('inspection-year').value);
+        if (!Number.isFinite(beYear)) return;
+        var ceYear = String(beYear - 543).padStart(4, '0');
+        var dt = $('inspection-date').value || getLocalDateTimeString();
+        if (dt.length >= 16) {
+          $('inspection-date').value = ceYear + dt.slice(4);
+        }
+      }
+
+      function formatLoc(t) {
+        return t.building + ' · ชั้น ' + t.floor + ' · ' + t.zone;
+      }
+
+      function formatThaiDate(str) {
+        if (!str) return '—';
+        try {
+          var dateOnly = str.slice(0, 10);
+          var d = new Date(dateOnly + 'T12:00:00');
+          if (isNaN(d.getTime())) return str;
+          var formatted = new Intl.DateTimeFormat('th-TH', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric'
+          }).format(d);
+          if (str.length >= 16 && str.indexOf('T') !== -1) {
+            return formatted + ' เวลา ' + str.slice(11, 16) + ' น.';
+          }
+          return formatted;
+        } catch (e) {
+          return str;
+        }
+      }
+
+      function statusBadgeHtml(status) {
+        var cls = status === 'ผ่าน' ? 'badge badge-pass' : 'badge badge-fail';
+        return '<span class="' + cls + '">' + esc(status) + '</span>';
+      }
+
+      function showToast(msg, isError, showRetry) {
+        var el = $('toast');
+        var msgEl = $('toast-message');
+        var retryBtn = $('retry-tanks-btn');
+        msgEl.textContent = msg;
+        el.className = 'toast ' + (isError ? 'error' : 'success');
+        retryBtn.hidden = !showRetry;
+        el.hidden = false;
+        el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        if (toastTimer) clearTimeout(toastTimer);
+        if (!showRetry) {
+          toastTimer = setTimeout(function () { el.hidden = true; }, 5500);
+        }
+      }
+
+      function setConnectionState(state, text) {
+        var dot = $('connection-dot');
+        dot.className = 'status-dot ' + state;
+        $('connection-text').textContent = text;
+      }
+
+      function openModal(id) {
+        var m = $(id);
+        if (m) m.hidden = false;
+      }
+
+      function closeModal(id) {
+        var m = $(id);
+        if (m) m.hidden = true;
+      }
+
+      function populateTankSelect() {
+        var select = $('tank-select');
+        var currentVal = select.value;
+        var optionsHtml = '<option value="">-- เลือกรหัสถังดับเพลิง --</option>';
+        for (var i = 0; i < tanks.length; i++) {
+          var t = tanks[i];
+          optionsHtml += '<option value="' + esc(t.id) + '">' + esc(t.id) + ' — ' + esc(formatLoc(t)) + '</option>';
+        }
+        select.innerHTML = optionsHtml;
+        if (currentVal && tanks.some(function (t) { return t.id === currentVal; })) {
+          select.value = currentVal;
+        }
+      }
+
+      function handleTankChange(fromQr) {
+        var tankId = $('tank-select').value;
+        var tank = tanks.find(function (t) { return t.id === tankId; });
+        var card = $('tank-info-card');
+        if (!fromQr) {
+          $('qr-indicator').hidden = true;
+        }
+        if (!tank) {
+          card.hidden = true;
+          return;
+        }
+        $('info-location').textContent = formatLoc(tank);
+        $('info-type').textContent = tank.type || '—';
+        $('info-size').textContent = tank.size || '—';
+        card.hidden = false;
+      }
+
+      async function loadTanks() {
+        setConnectionState('loading', 'กำลังเชื่อมต่อ...');
+        $('tank-select').innerHTML = '<option value="">-- กำลังโหลดรายการถังดับเพลิง... --</option>';
+        try {
+          var res = await fetch('/api/tanks', {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' },
+            cache: 'no-store'
+          });
+          var json = await res.json();
+          if (!res.ok || !json.success || !Array.isArray(json.tanks)) {
+            throw new Error(json.error || 'ไม่สามารถโหลดรายการถังดับเพลิงได้');
+          }
+          tanks = json.tanks;
+          populateTankSelect();
+          setConnectionState('online', 'เชื่อมต่อพร้อมใช้งาน');
+          $('toast').hidden = true;
+
+          // รองรับการสแกน QR Code เช่น ?tank=FE-A101
+          var params = new URLSearchParams(window.location.search);
+          var qrTankRaw = params.get('tank');
+          var matchedQrTank = null;
+          if (qrTankRaw) {
+            var targetUpper = qrTankRaw.trim().toUpperCase();
+            matchedQrTank = tanks.find(function (t) { return t.id.toUpperCase() === targetUpper; });
+          }
+
+          restoreDraftFromLocal();
+
+          if (matchedQrTank) {
+            $('tank-select').value = matchedQrTank.id;
+            $('qr-indicator').hidden = false;
+            handleTankChange(true);
+          } else if (qrTankRaw) {
+            showToast('ไม่พบรหัสถัง "' + qrTankRaw.trim() + '" จาก QR Code กรุณาเลือกจากรายการ', true, false);
+          }
+        } catch (err) {
+          tanks = [];
+          $('tank-select').innerHTML = '<option value="">-- โหลดรายการไม่สำเร็จ --</option>';
+          setConnectionState('error', 'เชื่อมต่อไม่สำเร็จ');
+          showToast(err.message || 'ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาลองใหม่', true, true);
+        }
+      }
+
+      function renderChecklist() {
+        var container = $('checklist-container');
+        var html = '';
+        for (var i = 0; i < CHECKLIST_ITEMS.length; i++) {
+          var state = checkStates[i];
+          var rowCls = 'check-row';
+          if (state.result === 'ผ่าน') rowCls += ' is-pass';
+          else if (state.result === 'ไม่ผ่าน') rowCls += ' is-fail';
+          else if (state.result === 'ไม่เกี่ยวข้อง') rowCls += ' is-na';
+
+          html += '<div class="' + rowCls + '">';
+          html += '  <div class="check-top">';
+          html += '    <p class="check-title"><span class="check-num">' + (i + 1) + '.</span>' + esc(CHECKLIST_ITEMS[i]) + '</p>';
+          html += '    <div class="choice-group" role="group" aria-label="ผลตรวจข้อที่ ' + (i + 1) + '">';
+          for (var j = 0; j < CHOICES.length; j++) {
+            var val = CHOICES[j];
+            var isActive = state.result === val;
+            html += '      <button type="button" class="choice-btn' + (isActive ? ' active' : '') + '" data-check-idx="' + i + '" data-val="' + val + '" aria-pressed="' + (isActive ? 'true' : 'false') + '">' + val + '</button>';
+          }
+          html += '    </div>';
+          html += '  </div>';
+          html += '  <input type="text" class="note-input" maxlength="200" data-note-idx="' + i + '" value="' + esc(state.note) + '" placeholder="หมายเหตุเพิ่มเติมสำหรับข้อนี้ (ถ้ามี)">';
+          html += '</div>';
+        }
+        container.innerHTML = html;
+        updateProgress();
+        updateDefectVisibility();
+      }
+
+      function updateProgress() {
+        var answered = checkStates.filter(function (c) { return c.result !== ''; }).length;
+        var total = CHECKLIST_ITEMS.length;
+        var pct = Math.round((answered / total) * 100);
+        $('progress-bar').style.width = pct + '%';
+        $('progress-text').textContent = answered + ' / ' + total + ' ข้อ';
+        $('progress-role').setAttribute('aria-valuenow', String(answered));
+      }
+
+      function updateDefectVisibility() {
+        var hasFailure = checkStates.some(function (c) { return c.result === 'ไม่ผ่าน'; });
+        $('defect-section').hidden = !hasFailure;
+      }
+
+      function validateForm() {
+        var inspector = $('inspector').value.trim();
+        var inspectionYear = Number($('inspection-year').value);
+        var inspectionDate = $('inspection-date').value.trim();
+        var tankId = $('tank-select').value.trim();
+
+        if (inspector.length < 2) {
+          showToast('กรุณากรอกชื่อ-นามสกุลผู้ตรวจ (อย่างน้อย 2 ตัวอักษร)', true, false);
+          $('inspector').focus();
+          return null;
+        }
+        if (!inspectionDate || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(inspectionDate)) {
+          showToast('กรุณาระบุวันที่และเวลาที่ตรวจให้ถูกต้อง', true, false);
+          $('inspection-date').focus();
+          return null;
+        }
+        if (!tankId) {
+          showToast('กรุณาเลือกรหัสถังดับเพลิงที่ต้องการตรวจเช็ค', true, false);
+          $('tank-select').focus();
+          return null;
+        }
+
+        var missingIdx = checkStates.findIndex(function (c) { return !c.result; });
+        if (missingIdx !== -1) {
+          showToast('กรุณาเลือกผลการตรวจในหัวข้อที่ ' + (missingIdx + 1) + ' (' + CHECKLIST_ITEMS[missingIdx] + ')', true, false);
+          return null;
+        }
+
+        var checks = CHECKLIST_ITEMS.map(function (title, idx) {
+          return {
+            item: title,
+            result: checkStates[idx].result,
+            note: checkStates[idx].note.trim()
+          };
+        });
+
+        var failedItems = checks.filter(function (c) { return c.result === 'ไม่ผ่าน'; });
+        var hasFailure = failedItems.length > 0;
+
+        var defect = $('defect-description').value.trim();
+        var urgency = $('urgency').value.trim();
+        var assignee = $('assignee').value.trim();
+        var due = $('due-date').value.trim();
+
+        if (hasFailure) {
+          if (defect.length < 2) {
+            showToast('กรุณาระบุรายละเอียดข้อบกพร่องที่พบ', true, false);
+            $('defect-description').focus();
+            return null;
+          }
+          if (!urgency) {
+            showToast('กรุณาเลือกระดับความเร่งด่วน', true, false);
+            $('urgency').focus();
+            return null;
+          }
+          if (assignee.length < 2) {
+            showToast('กรุณาระบุผู้รับผิดชอบดำเนินการแก้ไข', true, false);
+            $('assignee').focus();
+            return null;
+          }
+          if (!due) {
+            showToast('กรุณาระบุกำหนดวันแก้ไข', true, false);
+            $('due-date').focus();
+            return null;
+          }
+        }
+
+        return {
+          tankId: tankId,
+          inspector: inspector,
+          inspectionYear: inspectionYear,
+          inspectionDate: inspectionDate,
+          status: hasFailure ? 'ไม่ผ่าน' : 'ผ่าน',
+          hasFailure: hasFailure,
+          failedCount: failedItems.length,
+          checks: checks,
+          defect: hasFailure ? defect : '',
+          urgency: hasFailure ? urgency : '',
+          assignee: hasFailure ? assignee : '',
+          due: hasFailure ? due : '',
+          website: $('hp-website').value,
+          formLoadedAt: formLoadedAt
+        };
+      }
+
+      function saveDraftToLocal() {
+        var draft = {
+          inspector: $('inspector').value,
+          inspectionYear: $('inspection-year').value,
+          inspectionDate: $('inspection-date').value,
+          tankId: $('tank-select').value,
+          checkStates: checkStates,
+          defect: $('defect-description').value,
+          urgency: $('urgency').value,
+          assignee: $('assignee').value,
+          due: $('due-date').value
+        };
+        safeStorage.set(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+        showToast('บันทึกฉบับร่างไว้ในเครื่องเรียบร้อยแล้ว', false, false);
+      }
+
+      function restoreDraftFromLocal() {
+        var raw = safeStorage.get(DRAFT_STORAGE_KEY);
+        if (!raw) return;
+        try {
+          var d = JSON.parse(raw);
+          if (typeof d.inspector === 'string') $('inspector').value = d.inspector;
+          if (typeof d.inspectionDate === 'string' && d.inspectionDate) {
+            $('inspection-date').value = d.inspectionDate;
+            syncYearFromDate();
+          }
+          if (d.tankId && tanks.some(function (t) { return t.id === d.tankId; })) {
+            $('tank-select').value = d.tankId;
+            handleTankChange(false);
+          }
+          if (Array.isArray(d.checkStates) && d.checkStates.length === CHECKLIST_ITEMS.length) {
+            checkStates = d.checkStates.map(function (c) {
+              return {
+                result: CHOICES.indexOf(c && c.result) !== -1 ? c.result : '',
+                note: typeof (c && c.note) === 'string' ? c.note.slice(0, 200) : ''
+              };
+            });
+          }
+          if (typeof d.defect === 'string') $('defect-description').value = d.defect;
+          if (typeof d.urgency === 'string') $('urgency').value = d.urgency;
+          if (typeof d.assignee === 'string') $('assignee').value = d.assignee;
+          if (typeof d.due === 'string') $('due-date').value = d.due;
+          renderChecklist();
+        } catch (e) {}
+      }
+
+      function resetForm(keepInspector) {
+        var prevInspector = keepInspector ? $('inspector').value : '';
+        $('inspection-form').reset();
+        $('inspector').value = prevInspector;
+        $('inspection-date').value = getLocalDateTimeString();
+        syncYearFromDate();
+        $('tank-info-card').hidden = true;
+        $('qr-indicator').hidden = true;
+        checkStates = CHECKLIST_ITEMS.map(function () { return { result: '', note: '' }; });
+        safeStorage.remove(DRAFT_STORAGE_KEY);
+        renderChecklist();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      async function submitInspection() {
+        if (!pendingSubmission || isSubmitting) return;
+        isSubmitting = true;
+
+        var confirmBtn = $('review-confirm');
+        var backBtn = $('review-back');
+        confirmBtn.disabled = true;
+        backBtn.disabled = true;
+        confirmBtn.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>กำลังส่งรายงาน...</span>';
+
+        try {
+          var payload = {
+            tankId: pendingSubmission.tankId,
+            inspector: pendingSubmission.inspector,
+            inspectionYear: pendingSubmission.inspectionYear,
+            inspectionDate: pendingSubmission.inspectionDate,
+            checks: pendingSubmission.checks.map(function (c) {
+              return { result: c.result, note: c.note };
+            }),
+            defect: pendingSubmission.defect,
+            urgency: pendingSubmission.urgency,
+            assignee: pendingSubmission.assignee,
+            due: pendingSubmission.due,
+            website: pendingSubmission.website,
+            formLoadedAt: pendingSubmission.formLoadedAt
+          };
+
+          var res = await fetch('/api/submit', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify(payload)
+          });
+
+          var result = await res.json();
+          if (!res.ok || !result.success) {
+            throw new Error(result.error || 'ไม่สามารถส่งรายงานได้ กรุณาลองใหม่อีกครั้ง');
+          }
+
+          closeModal('review-modal');
+
+          $('success-summary').innerHTML =
+            '<div class="summary-row"><span>เลขที่รายงาน:</span><strong>' + esc(result.reportId) + '</strong></div>' +
+            '<div class="summary-row"><span>รหัสถังดับเพลิง:</span><strong>' + esc(result.tankId) + '</strong></div>' +
+            '<div class="summary-row"><span>ผลการตรวจ:</span>' + statusBadgeHtml(result.status) + '</div>' +
+            '<div class="summary-row"><span>กำหนดตรวจครั้งถัดไป:</span><strong>' + esc(formatThaiDate(result.nextInspectionDate)) + '</strong></div>';
+
+          pendingSubmission = null;
+          resetForm(true);
+          openModal('success-modal');
+        } catch (err) {
+          closeModal('review-modal');
+          showToast(err.message || 'ส่งข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง', true, false);
+        } finally {
+          isSubmitting = false;
+          confirmBtn.disabled = false;
+          backBtn.disabled = false;
+          confirmBtn.innerHTML = '<span>ยืนยันส่งรายงาน</span>';
+        }
+      }
+
+      function init() {
+        var nowStr = getLocalDateTimeString();
+        $('inspection-date').value = nowStr;
+        populateYearOptions(Number(nowStr.slice(0, 4)) + 543);
+        renderChecklist();
+
+        $('inspection-date').addEventListener('change', syncYearFromDate);
+        $('inspection-year').addEventListener('change', syncDateFromYear);
+        $('tank-select').addEventListener('change', function () { handleTankChange(false); });
+        $('retry-tanks-btn').addEventListener('click', loadTanks);
+
+        $('checklist-container').addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-check-idx]');
+          if (!btn) return;
+          var idx = Number(btn.getAttribute('data-check-idx'));
+          var val = btn.getAttribute('data-val');
+          if (CHOICES.indexOf(val) === -1) return;
+          checkStates[idx].result = val;
+          renderChecklist();
+        });
+
+        $('checklist-container').addEventListener('input', function (e) {
+          var inp = e.target.closest('[data-note-idx]');
+          if (!inp) return;
+          var idx = Number(inp.getAttribute('data-note-idx'));
+          checkStates[idx].note = inp.value;
+        });
+
+        $('pass-all-btn').addEventListener('click', function () {
+          for (var i = 0; i < checkStates.length; i++) {
+            checkStates[i].result = 'ผ่าน';
+          }
+          renderChecklist();
+          showToast('เลือกผลการตรวจทั้ง 9 หัวข้อเป็น "ผ่าน" แล้ว', false, false);
+        });
+
+        $('draft-btn').addEventListener('click', saveDraftToLocal);
+
+        $('reset-form-btn').addEventListener('click', function () {
+          resetForm(false);
+          showToast('ล้างข้อมูลแบบฟอร์มเรียบร้อยแล้ว', false, false);
+        });
+
+        $('inspection-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var data = validateForm();
+          if (!data) return;
+
+          pendingSubmission = data;
+          var tank = tanks.find(function (t) { return t.id === data.tankId; });
+
+          var failedHtml = '';
+          if (data.hasFailure) {
+            var failedLis = data.checks
+              .filter(function (c) { return c.result === 'ไม่ผ่าน'; })
+              .map(function (c) {
+                return '<li>' + esc(c.item) + (c.note ? ' (' + esc(c.note) + ')' : '') + '</li>';
+              })
+              .join('');
+
+            failedHtml =
+              '<div class="summary-defect-box">' +
+              '  <strong style="color:#b9381c">รายการที่ไม่ผ่าน (' + data.failedCount + ' หัวข้อ):</strong>' +
+              '  <ul>' + failedLis + '</ul>' +
+              '  <div><strong>รายละเอียด:</strong> ' + esc(data.defect) + '</div>' +
+              '  <div style="margin-top:4px"><strong>เร่งด่วน:</strong> ' + esc(data.urgency) +
+              ' · <strong>ผู้รับผิดชอบ:</strong> ' + esc(data.assignee) +
+              ' · <strong>กำหนด:</strong> ' + esc(formatThaiDate(data.due)) + '</div>' +
+              '</div>';
+          }
+
+          $('review-content').innerHTML =
+            '<div class="summary-card">' +
+            '  <div class="summary-row"><span>รหัสถังดับเพลิง:</span><strong>' + esc(data.tankId) + '</strong></div>' +
+            '  <div class="summary-row"><span>ตำแหน่งติดตั้ง:</span><span>' + esc(tank ? formatLoc(tank) : '—') + '</span></div>' +
+            '  <div class="summary-row"><span>ชื่อผู้ตรวจ:</span><span>' + esc(data.inspector) + '</span></div>' +
+            '  <div class="summary-row"><span>ปีที่ตรวจ:</span><span>พ.ศ. ' + esc(data.inspectionYear) + '</span></div>' +
+            '  <div class="summary-row"><span>วันที่และเวลาตรวจ:</span><span>' + esc(formatThaiDate(data.inspectionDate)) + '</span></div>' +
+            '  <div class="summary-row" style="padding-top:6px;border-top:1px solid #dce4e4"><span>สรุปผลการตรวจ:</span>' + statusBadgeHtml(data.status) + '</div>' +
+            '</div>' + failedHtml;
+
+          openModal('review-modal');
+        });
+
+        $('review-confirm').addEventListener('click', submitInspection);
+        $('next-tank-btn').addEventListener('click', function () { closeModal('success-modal'); });
+
+        document.addEventListener('click', function (e) {
+          var closeBtn = e.target.closest('[data-close-modal]');
+          if (closeBtn && !isSubmitting) {
+            closeModal(closeBtn.getAttribute('data-close-modal'));
+            return;
+          }
+          if (!isSubmitting && e.target.id === 'review-modal') closeModal('review-modal');
+          if (e.target.id === 'success-modal') closeModal('success-modal');
+        });
+
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && !isSubmitting) {
+            closeModal('review-modal');
+            closeModal('success-modal');
+          }
+        });
+
+        loadTanks();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
