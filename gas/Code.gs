@@ -1,12 +1,20 @@
 /**
  * =============================================================================
- * Google Apps Script Backend (Code.gs)
+ * Google Apps Script Backend (Code.gs) — Split Operational / History Architecture
  * ระบบแบบฟอร์มตรวจเช็คถังดับเพลิง (โรงพยาบาลโพนสวรรค์) — Write-Only & Cyber-Hardened
  * =============================================================================
  *
+ * สถาปัตยกรรมแยกฐานข้อมูล 2 ไฟล์ (เพื่อความเร็วและป้องกันไฟล์หลักโตเกินไป):
+ *   1. Active Operational Spreadsheet (ไฟล์หลักที่ผูกสคริปต์นี้):
+ *      - Tanks        : รายการถังดับเพลิงและสถานะล่าสุดเท่านั้น (ขนาดคงที่ โหลดเร็วตลอดกาล)
+ *      - HistoryIndex : ดัชนีลิงก์ไปยังไฟล์ประวัติย้อนหลังสำหรับเจ้าหน้าที่
+ *   2. Dedicated History Spreadsheet (ไฟล์ประวัติย้อนหลังแยกต่างหาก):
+ *      - Reports_<พ.ศ.> : สร้างแท็บแยกตามปี พ.ศ. อัตโนมัติ (เช่น Reports_2569, Reports_2570)
+ *
  * การตั้งค่า Script Properties (Project Settings -> Script Properties):
- *   - API_SECRET_KEY : รหัสลับตรงกับ Vercel Environment Variable
- *   - SPREADSHEET_ID : (ไม่บังคับ หากเป็นสคริปต์ที่ผูกกับ Google Sheets โดยตรง)
+ *   - API_SECRET_KEY         : รหัสลับตรงกับ Vercel Environment Variable
+ *   - HISTORY_SPREADSHEET_ID : Spreadsheet ID ของไฟล์ Google Sheets ประวัติย้อนหลัง
+ *   - SPREADSHEET_ID         : (ไม่บังคับ หากเป็นสคริปต์ที่ผูกกับไฟล์หลักโดยตรง)
  *
  * การ Deploy เป็น Web App:
  *   - Execute as: Me
@@ -14,7 +22,8 @@
  */
 
 var SHEET_TANKS = 'Tanks';
-var SHEET_REPORTS = 'Reports';
+var SHEET_HISTORY_INDEX = 'HistoryIndex';
+var REPORT_SHEET_PREFIX = 'Reports_';
 
 var ALLOWED_RESULTS = {
   'ผ่าน': true,
@@ -38,6 +47,14 @@ var CHECKLIST_TITLES = [
   'ตัวถังไม่เป็นสนิมหรือบุบ',
   'ไม่มีสิ่งกีดขวาง',
   'วันหมดอายุและการบำรุงรักษาถูกต้อง'
+];
+
+var REPORT_HEADERS = [
+  'ReportID', 'SubmittedAt', 'InspectionYear', 'InspectionDateTime',
+  'TankID', 'Location', 'Inspector', 'OverallStatus', 'FailedCount',
+  'C1_Access', 'C2_Signage', 'C3_Pin', 'C4_Seal', 'C5_Gauge',
+  'C6_Hose', 'C7_Body', 'C8_Obstruction', 'C9_Expiry',
+  'ItemNotes', 'Defect', 'Urgency', 'Assignee', 'DueDate'
 ];
 
 /**
@@ -91,11 +108,11 @@ function doPost(e) {
 }
 
 /**
- * ดึงเฉพาะรหัสถังและตำแหน่งติดตั้ง (Read-Only Minimal Projection)
- * ไม่เปิดเผยประวัติการตรวจ สถานะ ชื่อผู้ตรวจ หรือรายละเอียดข้อบกพร่อง
+ * ดึงเฉพาะรหัสถังและตำแหน่งติดตั้งจากไฟล์หลัก (Read-Only Minimal Projection)
+ * ไม่เปิดไฟล์ประวัติย้อนหลังเลย ทำให้การโหลดหน้าฟอร์มและ QR Code เร็วที่สุด
  */
 function handleGetTanks() {
-  var ss = getSpreadsheet();
+  var ss = getActiveOperationalSpreadsheet();
   var sheet = ss.getSheetByName(SHEET_TANKS);
   if (!sheet) {
     return jsonOut({ success: false, error: 'Tanks sheet not found' });
@@ -127,7 +144,8 @@ function handleGetTanks() {
 }
 
 /**
- * บันทึกรายงานการตรวจลงแผ่นงาน Reports และอัปเดตสถานะล่าสุดในแผ่นงาน Tanks
+ * บันทึกรายงานลงไฟล์ประวัติย้อนหลัง (แยกแท็บตามปี พ.ศ. เช่น Reports_2569)
+ * และอัปเดตเฉพาะสถานะล่าสุดในแผ่นงาน Tanks ของไฟล์หลัก
  */
 function handleSaveReport(report) {
   if (!report || typeof report !== 'object') {
@@ -138,12 +156,15 @@ function handleSaveReport(report) {
   lock.waitLock(15000);
 
   try {
-    var ss = getSpreadsheet();
-    var tanksSheet = ss.getSheetByName(SHEET_TANKS);
-    var reportsSheet = ss.getSheetByName(SHEET_REPORTS);
+    var activeSs = getActiveOperationalSpreadsheet();
+    var tanksSheet = activeSs.getSheetByName(SHEET_TANKS);
+    if (!tanksSheet) {
+      return jsonOut({ success: false, error: 'Tanks sheet missing' });
+    }
 
-    if (!tanksSheet || !reportsSheet) {
-      return jsonOut({ success: false, error: 'Required sheets missing' });
+    var historySs = getHistorySpreadsheet();
+    if (!historySs) {
+      return jsonOut({ success: false, error: 'History spreadsheet not configured (HISTORY_SPREADSHEET_ID)' });
     }
 
     var tankId = String(report.tankId || '').trim();
@@ -151,7 +172,7 @@ function handleSaveReport(report) {
       return jsonOut({ success: false, error: 'Invalid tankId' });
     }
 
-    // ค้นหาถังในแผ่นงาน Tanks เพื่อยืนยันว่ามีอยู่จริงและดึงตำแหน่งที่ถูกต้อง
+    // ค้นหาถังในแผ่นงาน Tanks (ไฟล์หลักขนาดเล็ก ค้นหาเร็วมาก)
     var tankLastRow = tanksSheet.getLastRow();
     var tankRowIdx = -1;
     var tankLocation = '';
@@ -192,7 +213,6 @@ function handleSaveReport(report) {
 
       var noteVal = sanitizeForSheet(c.note || '', 200);
       if (noteVal && noteVal !== "'") {
-        // แสดงหมายเหตุโดยตัดเครื่องหมาย ' นำหน้าเฉพาะภายในสตริงรวม แล้วค่อยป้องกัน Formula ที่ต้นสตริงรวมอีกครั้ง
         var cleanNoteText = noteVal.charAt(0) === "'" ? noteVal.slice(1) : noteVal;
         if (cleanNoteText) {
           notesSummary.push((j + 1) + '. ' + CHECKLIST_TITLES[j] + ': ' + cleanNoteText);
@@ -204,11 +224,16 @@ function handleSaveReport(report) {
     var overallStatus = hasFailure ? 'ไม่ผ่าน' : 'ผ่าน';
 
     var reportId = sanitizeForSheet(report.id || '', 40);
-    var inspectionYear = String(report.inspectionYear || '').replace(/[^0-9]/g, '').slice(0, 4);
     var inspectionDate = sanitizeForSheet(report.inspectionDate || '', 25);
     var dateOnly = String(report.dateOnly || inspectionDate.slice(0, 10)).replace(/[^0-9-]/g, '').slice(0, 10);
     var nextDate = String(report.nextDate || '').replace(/[^0-9-]/g, '').slice(0, 10);
     var inspector = sanitizeForSheet(report.inspector || '', 100);
+
+    var inspectionYear = String(report.inspectionYear || '').replace(/[^0-9]/g, '').slice(0, 4);
+    if (inspectionYear.length !== 4) {
+      var fallbackCe = Number(dateOnly.slice(0, 4)) || new Date().getFullYear();
+      inspectionYear = String(fallbackCe + 543);
+    }
 
     var defect = '';
     var urgency = '';
@@ -229,7 +254,10 @@ function handleSaveReport(report) {
     var submittedAt = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
     var combinedNotes = notesSummary.length > 0 ? neutralizeFormulaOnly(notesSummary.join(' | ')) : '';
 
-    // บันทึกแถวใหม่ลงแผ่นงาน Reports (คอลัมน์ A-W = 23 คอลัมน์)
+    // 1. บันทึกรายงานลงไฟล์ประวัติย้อนหลัง (แยกแท็บตามปี พ.ศ. เช่น Reports_2569)
+    var reportSheetName = REPORT_SHEET_PREFIX + inspectionYear;
+    var reportsSheet = getOrCreateYearlyReportSheet(historySs, reportSheetName);
+
     var reportRow = [
       reportId,
       submittedAt,
@@ -261,7 +289,7 @@ function handleSaveReport(report) {
     reportRange.setNumberFormat('@');
     reportRange.setValues([reportRow]);
 
-    // อัปเดตสถานะล่าสุดในแผ่นงาน Tanks (คอลัมน์ G-N = 8 คอลัมน์)
+    // 2. อัปเดตสถานะล่าสุดในแผ่นงาน Tanks ของไฟล์หลัก (คอลัมน์ G-N = 8 คอลัมน์)
     var tankUpdateValues = [[
       dateOnly,
       nextDate,
@@ -279,11 +307,30 @@ function handleSaveReport(report) {
     return jsonOut({
       success: true,
       reportId: reportId,
-      status: overallStatus
+      status: overallStatus,
+      archiveSheet: reportSheetName
     });
   } finally {
     lock.releaseLock();
   }
+}
+
+/**
+ * ดึงหรือสร้างแท็บประวัติประจำปี พ.ศ. ในไฟล์ประวัติย้อนหลังอัตโนมัติ
+ */
+function getOrCreateYearlyReportSheet(historySs, sheetName) {
+  var sheet = historySs.getSheetByName(sheetName);
+  if (!sheet) {
+    sheet = historySs.insertSheet(sheetName);
+    sheet.getRange(1, 1, 1, REPORT_HEADERS.length).setValues([REPORT_HEADERS])
+      .setFontWeight('bold').setBackground('#18303b').setFontColor('#ffffff');
+    sheet.setFrozenRows(1);
+  } else if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, REPORT_HEADERS.length).setValues([REPORT_HEADERS])
+      .setFontWeight('bold').setBackground('#18303b').setFontColor('#ffffff');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
 }
 
 /**
@@ -294,7 +341,6 @@ function sanitizeForSheet(raw, maxLen) {
   if (raw === null || raw === undefined) return '';
   var str = String(raw);
 
-  // ตรวจสอบกรณีที่ API ส่งมาพร้อม ' นำหน้าเพื่อกัน Formula Injection แล้ว
   var alreadyPrefixed = /^'[\s]*[=+\-@\t\r]/.test(str);
   if (alreadyPrefixed) {
     str = str.slice(1);
@@ -306,7 +352,6 @@ function sanitizeForSheet(raw, maxLen) {
     str = str.slice(0, maxLen);
   }
 
-  // Escape HTML อย่างปลอดภัยโดยไม่ Escape entity ที่ถูก Escape มาแล้วซ้ำ
   str = str
     .replace(/&(?!amp;|lt;|gt;|quot;|#39;)/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -344,12 +389,20 @@ function constantTimeEquals(a, b) {
   return diff === 0 && a.length > 0;
 }
 
-function getSpreadsheet() {
+function getActiveOperationalSpreadsheet() {
   var id = PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
   if (id) {
     return SpreadsheetApp.openById(id);
   }
   return SpreadsheetApp.getActiveSpreadsheet();
+}
+
+function getHistorySpreadsheet() {
+  var historyId = PropertiesService.getScriptProperties().getProperty('HISTORY_SPREADSHEET_ID');
+  if (!historyId) {
+    return null;
+  }
+  return SpreadsheetApp.openById(historyId.trim());
 }
 
 function jsonOut(obj) {
@@ -359,11 +412,13 @@ function jsonOut(obj) {
 }
 
 /**
- * ฟังก์ชันช่วยตั้งค่าแผ่นงาน Tanks และ Reports พร้อมข้อมูลตั้งต้นของโรงพยาบาลโพนสวรรค์
- * (สามารถรันครั้งเดียวจาก Apps Script Editor เพื่อเตรียมโครงสร้างฐานข้อมูล)
+ * ตั้งค่าไฟล์หลัก (Active Operational Sheet):
+ * - รีเซ็ต/สร้างแผ่นงาน Tanks พร้อม 12 ถังตั้งต้นของโรงพยาบาลโพนสวรรค์
+ * - สร้างแผ่นงาน HistoryIndex แสดงลิงก์ไปยังไฟล์ประวัติย้อนหลัง
+ * - ลบแผ่นงาน Reports ออกจากไฟล์หลัก (เพราะแยกเก็บไปไว้ที่ไฟล์ประวัติแล้ว)
  */
 function setupHospitalSheets() {
-  var ss = getSpreadsheet();
+  var ss = getActiveOperationalSpreadsheet();
 
   // 1. ตั้งค่าแผ่นงาน Tanks
   var tanksSheet = ss.getSheetByName(SHEET_TANKS) || ss.insertSheet(SHEET_TANKS);
@@ -393,23 +448,57 @@ function setupHospitalSheets() {
   tanksSheet.getRange(2, 1, initialTanks.length, initialTanks[0].length).setNumberFormat('@').setValues(initialTanks);
   tanksSheet.setFrozenRows(1);
 
-  // 2. ตั้งค่าแผ่นงาน Reports
-  var reportsSheet = ss.getSheetByName(SHEET_REPORTS) || ss.insertSheet(SHEET_REPORTS);
-  reportsSheet.clear();
-  var reportHeaders = [[
-    'ReportID', 'SubmittedAt', 'InspectionYear', 'InspectionDateTime',
-    'TankID', 'Location', 'Inspector', 'OverallStatus', 'FailedCount',
-    'C1_Access', 'C2_Signage', 'C3_Pin', 'C4_Seal', 'C5_Gauge',
-    'C6_Hose', 'C7_Body', 'C8_Obstruction', 'C9_Expiry',
-    'ItemNotes', 'Defect', 'Urgency', 'Assignee', 'DueDate'
-  ]];
-  reportsSheet.getRange(1, 1, 1, reportHeaders[0].length).setValues(reportHeaders)
-    .setFontWeight('bold').setBackground('#18303b').setFontColor('#ffffff');
-  reportsSheet.setFrozenRows(1);
+  // 2. ตั้งค่าแผ่นงาน HistoryIndex (ดัชนีลิงก์ไปไฟล์ประวัติแยกต่างหาก)
+  var indexSheet = ss.getSheetByName(SHEET_HISTORY_INDEX) || ss.insertSheet(SHEET_HISTORY_INDEX);
+  indexSheet.clear();
+  var historyId = PropertiesService.getScriptProperties().getProperty('HISTORY_SPREADSHEET_ID') || '';
+  var historyUrl = historyId ? ('https://docs.google.com/spreadsheets/d/' + historyId + '/edit') : '(ยังไม่ได้ตั้งค่า HISTORY_SPREADSHEET_ID)';
+  var indexRows = [
+    ['รายการ', 'รายละเอียด / ลิงก์'],
+    ['บทบาทของไฟล์นี้ (Active Operational Sheet)', 'เก็บเฉพาะข้อมูลถังดับเพลิงและสถานะล่าสุดในแผ่นงาน Tanks เพื่อให้ระบบตอบสนองเร็วที่สุด'],
+    ['ไฟล์ประวัติย้อนหลัง (Dedicated History Log)', historyUrl],
+    ['รูปแบบแท็บประวัติย้อนหลัง', 'ระบบสร้างแท็บแยกตามปี พ.ศ. อัตโนมัติในไฟล์ประวัติ เช่น Reports_2569, Reports_2570'],
+    ['อัปเดตโครงสร้างล่าสุด', Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss')]
+  ];
+  indexSheet.getRange(1, 1, 1, 2).setFontWeight('bold').setBackground('#18303b').setFontColor('#ffffff');
+  indexSheet.getRange(1, 1, indexRows.length, 2).setValues(indexRows);
+  indexSheet.setFrozenRows(1);
 
-  // ลบ Sheet1 เริ่มต้นถ้ายังอยู่และมีชีตอื่นครบแล้ว
-  var defaultSheet = ss.getSheetByName('Sheet1') || ss.getSheetByName('แผ่นงาน1');
-  if (defaultSheet && ss.getSheets().length > 2) {
-    ss.deleteSheet(defaultSheet);
+  // 3. ลบแผ่นงาน Reports เดิมและแผ่นงานว่างเริ่มต้นออกจากไฟล์หลัก (แยกไปอยู่ไฟล์ประวัติแล้ว)
+  var removable = ['Reports', 'Sheet1', 'แผ่นงาน1', 'ชีต1'];
+  for (var r = 0; r < removable.length; r++) {
+    var oldSheet = ss.getSheetByName(removable[r]);
+    if (oldSheet && ss.getSheets().length > 2) {
+      ss.deleteSheet(oldSheet);
+    }
+  }
+}
+
+/**
+ * ตั้งค่า / ล้างข้อมูลทดสอบในไฟล์ประวัติย้อนหลัง (History Spreadsheet)
+ * สร้างแท็บ Reports_<ปีพ.ศ.ปัจจุบัน> ให้สะอาดพร้อมใช้งานจริง
+ */
+function setupHistorySheet() {
+  var historySs = getHistorySpreadsheet();
+  if (!historySs) {
+    throw new Error('กรุณาตั้งค่า Script Property ชื่อ HISTORY_SPREADSHEET_ID ก่อนรัน setupHistorySheet()');
+  }
+
+  var currentBeYear = new Date().getFullYear() + 543;
+  var currentTabName = REPORT_SHEET_PREFIX + currentBeYear;
+
+  var sheet = historySs.getSheetByName(currentTabName) || historySs.insertSheet(currentTabName);
+  sheet.clear();
+  sheet.getRange(1, 1, 1, REPORT_HEADERS.length).setValues([REPORT_HEADERS])
+    .setFontWeight('bold').setBackground('#18303b').setFontColor('#ffffff');
+  sheet.setFrozenRows(1);
+
+  // ลบแผ่นงานว่างเริ่มต้นถ้ามีแท็บประวัติแล้ว
+  var removable = ['Sheet1', 'แผ่นงาน1', 'ชีต1'];
+  for (var r = 0; r < removable.length; r++) {
+    var defSheet = historySs.getSheetByName(removable[r]);
+    if (defSheet && historySs.getSheets().length > 1) {
+      historySs.deleteSheet(defSheet);
+    }
   }
 }
